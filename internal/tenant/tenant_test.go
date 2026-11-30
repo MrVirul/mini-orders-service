@@ -1,4 +1,4 @@
-package tests
+package tenant
 
 import (
 	"context"
@@ -6,8 +6,6 @@ import (
 	"testing"
 
 	"github.com/DATA-DOG/go-sqlmock"
-
-	"github.com/MrVirul/mini-orders-service/internal/tenant"
 )
 
 var columns = []string{
@@ -29,7 +27,7 @@ func TestFindByCode_Found(t *testing.T) {
 			"tenant_pizza_palace", "pizza_palace_user", "pw", "GBP", true,
 		))
 
-	got, err := tenant.FindByCode(context.Background(), db, "pizza_palace")
+	got, err := FindByCode(context.Background(), db, "pizza_palace")
 	if err != nil {
 		t.Fatalf("FindByCode: %v", err)
 	}
@@ -53,9 +51,9 @@ func TestFindByCode_NotFound(t *testing.T) {
 		WithArgs("nope").
 		WillReturnRows(sqlmock.NewRows(columns))
 
-	got, err := tenant.FindByCode(context.Background(), db, "nope")
-	if !errors.Is(err, tenant.ErrNotFound) {
-		t.Fatalf("err = %v, want tenant.ErrNotFound", err)
+	got, err := FindByCode(context.Background(), db, "nope")
+	if !errors.Is(err, ErrNotFound) {
+		t.Fatalf("err = %v, want ErrNotFound", err)
 	}
 	if got != nil {
 		t.Fatalf("tenant = %+v, want nil", got)
@@ -76,9 +74,9 @@ func TestFindByCode_Inactive(t *testing.T) {
 			"tenant_sushi_house", "sushi_house_user", "pw", "EUR", false,
 		))
 
-	got, err := tenant.FindByCode(context.Background(), db, "sushi_house")
-	if !errors.Is(err, tenant.ErrInactive) {
-		t.Fatalf("err = %v, want tenant.ErrInactive", err)
+	got, err := FindByCode(context.Background(), db, "sushi_house")
+	if !errors.Is(err, ErrInactive) {
+		t.Fatalf("err = %v, want ErrInactive", err)
 	}
 	if got != nil {
 		t.Fatalf("tenant = %+v, want nil", got)

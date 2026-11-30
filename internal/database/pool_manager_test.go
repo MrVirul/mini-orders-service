@@ -1,4 +1,4 @@
-package tests
+package database
 
 import (
 	"context"
@@ -9,14 +9,13 @@ import (
 
 	"github.com/DATA-DOG/go-sqlmock"
 
-	"github.com/MrVirul/mini-orders-service/internal/database"
 	"github.com/MrVirul/mini-orders-service/internal/tenant"
 )
 
 func TestGet_ConcurrentRequestsCreateExactlyOnePool(t *testing.T) {
 	ctx := context.Background()
 	var opened atomic.Int32
-	pm := database.NewPoolManagerWithOpener(func(string) (*sql.DB, error) {
+	pm := NewPoolManagerWithOpener(func(string) (*sql.DB, error) {
 		opened.Add(1)
 		db, _, err := sqlmock.New()
 		return db, err
@@ -62,7 +61,7 @@ func TestGet_ConcurrentRequestsCreateExactlyOnePool(t *testing.T) {
 func TestGet_SeparatePoolPerTenant(t *testing.T) {
 	ctx := context.Background()
 	var opened atomic.Int32
-	pm := database.NewPoolManagerWithOpener(func(string) (*sql.DB, error) {
+	pm := NewPoolManagerWithOpener(func(string) (*sql.DB, error) {
 		opened.Add(1)
 		db, _, err := sqlmock.New()
 		return db, err

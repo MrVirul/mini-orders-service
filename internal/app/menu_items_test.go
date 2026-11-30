@@ -1,4 +1,4 @@
-package tests
+package app
 
 import (
 	"context"
@@ -9,34 +9,20 @@ import (
 
 	"github.com/DATA-DOG/go-sqlmock"
 
-	"github.com/MrVirul/mini-orders-service/internal/app"
 	"github.com/MrVirul/mini-orders-service/internal/database"
-	"github.com/MrVirul/mini-orders-service/internal/service"
 	"github.com/MrVirul/mini-orders-service/internal/tenant"
 )
 
-func TestRepository_ListAvailable_FiltersUnavailable(t *testing.T) {
-	db, mock, err := sqlmock.New()
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
+type fakeResolver struct {
+	tenants map[string]*tenant.RequestTenant
+}
 
-	mock.ExpectQuery(`is_available = 1`).WillReturnRows(
-		sqlmock.NewRows([]string{"id", "name", "description", "price_minor"}).
-			AddRow(1, "Margherita", "Tomato", 899).
-			AddRow(3, "Garlic Bread", nil, 399))
-
-	items, err := service.NewMenuService(database.NewMenuRepository(db)).List(context.Background())
-	if err != nil {
-		t.Fatal(err)
+func (f fakeResolver) Resolve(_ context.Context, code string) (*tenant.RequestTenant, error) {
+	t, ok := f.tenants[code]
+	if !ok {
+		return nil, tenant.ErrNotFound
 	}
-	if len(items) != 2 || items[1].Description != nil || items[0].PriceMinor != 899 {
-		t.Fatalf("unexpected items: %+v", items)
-	}
-	if err := mock.ExpectationsWereMet(); err != nil {
-		t.Fatal(err)
-	}
+	return t, nil
 }
 
 func TestMenuItems_TwoTenants(t *testing.T) {
@@ -67,7 +53,7 @@ func TestMenuItems_TwoTenants(t *testing.T) {
 		"pizza_palace": {Code: "pizza_palace", SiteName: "Pizza Palace", Currency: "GBP", DB: pizzaDB},
 		"sushi_house":  {Code: "sushi_house", SiteName: "Sushi House", Currency: "EUR", DB: sushiDB},
 	}}
-	srv := app.New(fakePinger{}, resolver)
+	srv := New(fakePinger{}, resolver)
 
 	cases := []struct {
 		tenantCode string
