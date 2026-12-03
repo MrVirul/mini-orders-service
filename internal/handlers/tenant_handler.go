@@ -26,8 +26,8 @@ func (h *TenantHandler) Get(c fiber.Ctx) error {
 
 	info, err := h.service.GetInfo(t)
 	if err != nil {
-		return httpx.Error(c, fiber.StatusInternalServerError,
-			"internal_error", "Tenant missing from request context")
+		return httpx.WrapError(fiber.StatusInternalServerError,
+			"internal_error", "Tenant missing from request context", err)
 	}
 
 	return c.JSON(info)

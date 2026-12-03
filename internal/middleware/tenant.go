@@ -3,7 +3,7 @@ package middleware
 import (
 	"context"
 	"errors"
-	"log/slog"
+	"fmt"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/utils/v2"
@@ -28,15 +28,15 @@ func Tenant(r Resolver) fiber.Handler {
 		case err == nil:
 			// fine, continue below
 		case errors.Is(err, service.ErrTenantCodeMissing):
-			return httpx.Error(c, fiber.StatusBadRequest,
+			return httpx.NewError(fiber.StatusBadRequest,
 				"tenant_header_missing", "Missing X-Tenant-Code header")
 		case errors.Is(err, service.ErrTenantNotFound), errors.Is(err, service.ErrTenantInactive):
-			return httpx.Error(c, fiber.StatusUnauthorized,
+			return httpx.NewError(fiber.StatusUnauthorized,
 				"tenant_unknown", "Unknown tenant")
 		default:
-			slog.Error("tenant resolve failed", "tenant_code", code, "error", err)
-			return httpx.Error(c, fiber.StatusServiceUnavailable,
-				"service_unavailable", "Service temporarily unavailable")
+			return httpx.WrapError(fiber.StatusServiceUnavailable,
+				"service_unavailable", "Service temporarily unavailable",
+				fmt.Errorf("tenant resolve (tenant_code=%q): %w", code, err))
 		}
 
 		c.Locals(localsKey, t)

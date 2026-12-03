@@ -3,7 +3,7 @@ package handler
 import (
 	"context"
 	"errors"
-	"log/slog"
+	"fmt"
 
 	"github.com/gofiber/fiber/v3"
 
@@ -31,16 +31,16 @@ func (h *MenuHandler) List(c fiber.Ctx) error {
 	items, err := h.service.List(c.Context(), t)
 	if err != nil {
 		if errors.Is(err, service.ErrTenantMissing) {
-			return httpx.Error(c, fiber.StatusInternalServerError,
-				"internal_error", "Tenant missing from request context")
+			return httpx.WrapError(fiber.StatusInternalServerError,
+				"internal_error", "Tenant missing from request context", err)
 		}
 		tenantCode := ""
 		if t != nil {
 			tenantCode = t.Code
 		}
-		slog.Error("list menu items failed", "tenant_code", tenantCode, "error", err)
-		return httpx.Error(c, fiber.StatusInternalServerError,
-			"internal_error", "Could not load menu")
+		return httpx.WrapError(fiber.StatusInternalServerError,
+			"internal_error", "Could not load menu",
+			fmt.Errorf("list menu items (tenant_code=%q): %w", tenantCode, err))
 	}
 
 	return c.JSON(fiber.Map{"items": items})

@@ -11,6 +11,7 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 
+	"github.com/MrVirul/mini-orders-service/internal/httpx"
 	"github.com/MrVirul/mini-orders-service/internal/service"
 )
 
@@ -35,7 +36,9 @@ func (f fakeResolver) Resolve(_ context.Context, code string) (*service.RequestT
 
 func do(t *testing.T, r Resolver, header *string) (int, map[string]any) {
 	t.Helper()
-	app := fiber.New()
+	app := fiber.New(fiber.Config{
+		ErrorHandler: httpx.ErrorHandler,
+	})
 	app.Use(Tenant(r))
 	app.Get("/tenant", func(c fiber.Ctx) error {
 		tn, _ := TenantFrom(c)

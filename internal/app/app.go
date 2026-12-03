@@ -4,6 +4,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 
 	"github.com/MrVirul/mini-orders-service/internal/handlers"
+	"github.com/MrVirul/mini-orders-service/internal/httpx"
 	"github.com/MrVirul/mini-orders-service/internal/middleware"
 )
 
@@ -12,7 +13,9 @@ func New(
 	tenantService handler.TenantService,
 	menuService handler.MenuLister,
 ) *fiber.App {
-	app := fiber.New()
+	app := fiber.New(fiber.Config{
+		ErrorHandler: httpx.ErrorHandler,
+	})
 	app.Use(middleware.RequestLogger())
 
 	handler.NewHTTPServer(app, healthService, tenantService, menuService).RegisterRoutes()
