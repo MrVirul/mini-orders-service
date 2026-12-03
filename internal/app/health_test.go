@@ -8,7 +8,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 type fakePinger struct{ err error }
@@ -18,10 +18,10 @@ func (f fakePinger) PingContext(context.Context) error { return f.err }
 func getHealth(t *testing.T, p Pinger) (int, map[string]string) {
 	t.Helper()
 
-	app := New(p, nil)
+	app := New(p, nil, nil)
 
 	req := httptest.NewRequest(http.MethodGet, "/health", nil)
-	resp, err := app.Test(req, -1)
+	resp, err := app.Test(req, fiber.TestConfig{Timeout: 0, FailOnTimeout: false})
 	if err != nil {
 		t.Fatalf("request failed: %v", err)
 	}

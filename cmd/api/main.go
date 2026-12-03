@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"log"
 	"os"
@@ -12,6 +13,7 @@ import (
 	"github.com/MrVirul/mini-orders-service/internal/app"
 	"github.com/MrVirul/mini-orders-service/internal/config"
 	"github.com/MrVirul/mini-orders-service/internal/database"
+	"github.com/MrVirul/mini-orders-service/internal/service"
 	"github.com/MrVirul/mini-orders-service/internal/tenant"
 )
 
@@ -45,7 +47,15 @@ func run() error {
 	pools := database.NewPoolManager()
 	defer pools.Close()
 
-	srv := app.New(db, tenant.NewService(tenant.NewRepository(db), pools))
+	menuServices := func(db *sql.DB) *service.MenuService {
+		return service.NewMenuService(database.NewMenuRepository(db))
+	}
+
+	srv := app.New(
+		db,
+		tenant.NewService(database.NewTenantRepository(db), pools),
+		menuServices,
+	)
 
 	ctx, stop := signal.NotifyContext(
 		context.Background(),

@@ -6,8 +6,8 @@ import (
 	"log/slog"
 	"strings"
 
-	"github.com/gofiber/fiber/v2"
-	"github.com/gofiber/fiber/v2/utils"
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/utils/v2"
 
 	"github.com/MrVirul/mini-orders-service/internal/httpx"
 	"github.com/MrVirul/mini-orders-service/internal/tenant"
@@ -20,7 +20,7 @@ type Resolver interface {
 }
 
 func Tenant(r Resolver) fiber.Handler {
-	return func(c *fiber.Ctx) error {
+	return func(c fiber.Ctx) error {
 		// copy the header: Fiber reuses this memory after the request ends
 		code := strings.TrimSpace(utils.CopyString(c.Get("X-Tenant-Code")))
 		if code == "" {
@@ -28,7 +28,7 @@ func Tenant(r Resolver) fiber.Handler {
 				"tenant_header_missing", "Missing X-Tenant-Code header")
 		}
 
-		t, err := r.Resolve(c.Context(), code)
+		t, err := r.Resolve(c.RequestCtx(), code)
 		switch {
 		case err == nil:
 			// fine, continue below
@@ -46,7 +46,9 @@ func Tenant(r Resolver) fiber.Handler {
 	}
 }
 
-func TenantFrom(c *fiber.Ctx) (*tenant.RequestTenant, bool) {
+func TenantFrom(c fiber.Ctx) (*tenant.RequestTenant, bool) {
 	t, ok := c.Locals(localsKey).(*tenant.RequestTenant)
 	return t, ok
 }
+
+// fiber:context-methods migrated

@@ -5,10 +5,9 @@ import (
 	"log"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/MrVirul/mini-orders-service/internal/handler"
-	"github.com/MrVirul/mini-orders-service/internal/httpx"
 	"github.com/MrVirul/mini-orders-service/internal/middleware"
 )
 
@@ -19,12 +18,16 @@ type Pinger interface {
 	PingContext(ctx context.Context) error
 }
 
-func New(master Pinger, resolver middleware.Resolver) *fiber.App {
+func New(
+	master Pinger,
+	resolver middleware.Resolver,
+	menuServices handler.MenuServiceProvider,
+) *fiber.App {
 	app := fiber.New()
 	app.Use(middleware.RequestLogger())
 
-	app.Get("/health", func(c *fiber.Ctx) error {
-		ctx, cancel := context.WithTimeout(c.UserContext(), healthPingTimeout)
+	app.Get("/health", func(c fiber.Ctx) error {
+		ctx, cancel := context.WithTimeout(c.Context(), healthPingTimeout)
 		defer cancel()
 
 		if err := master.PingContext(ctx); err != nil {
@@ -46,20 +49,10 @@ func New(master Pinger, resolver middleware.Resolver) *fiber.App {
 	// /health is registered above, so it works without the header.
 	app.Use(middleware.Tenant(resolver))
 
-	app.Get("/tenant", func(c *fiber.Ctx) error {
-		t, ok := middleware.TenantFrom(c)
-		if !ok {
-			return httpx.Error(c, fiber.StatusInternalServerError,
-				"internal_error", "Tenant missing from request context")
-		}
-		return c.JSON(fiber.Map{
-			"code":      t.Code,
-			"site_name": t.SiteName,
-			"currency":  t.Currency,
-		})
-	})
-
-	app.Get("/menu-items", handler.NewMenuHandler().List)
+	app.Get("/tenant", handler.NewTenantHandler().Get)
+	app.Get("/menu-items", handler.NewMenuHandler(menuServices).List)
 
 	return app
 }
+
+// fiber:context-methods migrated

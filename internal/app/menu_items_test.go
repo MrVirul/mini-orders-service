@@ -2,14 +2,17 @@ package app
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
 	"github.com/DATA-DOG/go-sqlmock"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/MrVirul/mini-orders-service/internal/database"
+	"github.com/MrVirul/mini-orders-service/internal/service"
 	"github.com/MrVirul/mini-orders-service/internal/tenant"
 )
 
@@ -38,22 +41,27 @@ func TestMenuItems_TwoTenants(t *testing.T) {
 	}
 	defer sushiDB.Close()
 
-	pizzaMock.ExpectQuery(`is_available = 1`).WillReturnRows(
-		sqlmock.NewRows([]string{"id", "name", "description", "price_minor"}).
-			AddRow(1, "Margherita", "Tomato, mozzarella, basil", 899).
-			AddRow(3, "Garlic Bread", nil, 399),
+	pizzaMock.ExpectQuery(`FROM menu_items`).WillReturnRows(
+		sqlmock.NewRows([]string{"id", "name", "description", "price_minor", "is_available"}).
+			AddRow(1, "Margherita", "Tomato, mozzarella, basil", 899, true).
+			AddRow(2, "Pepperoni", "Spicy", 999, true).
+			AddRow(3, "Garlic Bread", nil, 399, false),
 	)
-	sushiMock.ExpectQuery(`is_available = 1`).WillReturnRows(
-		sqlmock.NewRows([]string{"id", "name", "description", "price_minor"}).
-			AddRow(1, "Salmon Nigiri", "2 pieces", 650).
-			AddRow(3, "Miso Soup", nil, 350),
+	sushiMock.ExpectQuery(`FROM menu_items`).WillReturnRows(
+		sqlmock.NewRows([]string{"id", "name", "description", "price_minor", "is_available"}).
+			AddRow(1, "Salmon Nigiri", "2 pieces", 650, true).
+			AddRow(2, "Tuna Roll", "6 pieces", 550, true).
+			AddRow(3, "Miso Soup", nil, 350, false),
 	)
 
 	resolver := fakeResolver{tenants: map[string]*tenant.RequestTenant{
 		"pizza_palace": {Code: "pizza_palace", SiteName: "Pizza Palace", Currency: "GBP", DB: pizzaDB},
 		"sushi_house":  {Code: "sushi_house", SiteName: "Sushi House", Currency: "EUR", DB: sushiDB},
 	}}
-	srv := New(fakePinger{}, resolver)
+	menuServices := func(db *sql.DB) *service.MenuService {
+		return service.NewMenuService(database.NewMenuRepository(db))
+	}
+	srv := New(fakePinger{}, resolver, menuServices)
 
 	cases := []struct {
 		tenantCode string
@@ -68,7 +76,7 @@ func TestMenuItems_TwoTenants(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet, "/menu-items", nil)
 			req.Header.Set("X-Tenant-Code", tc.tenantCode)
 
-			resp, err := srv.Test(req, -1)
+			resp, err := srv.Test(req, fiber.TestConfig{Timeout: 0, FailOnTimeout: false})
 			if err != nil {
 				t.Fatalf("request failed: %v", err)
 			}
@@ -79,7 +87,7 @@ func TestMenuItems_TwoTenants(t *testing.T) {
 			}
 
 			var body struct {
-				Items []database.MenuItem `json:"items"`
+				Items []service.MenuItem `json:"items"`
 			}
 			if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
 				t.Fatalf("decode body: %v", err)

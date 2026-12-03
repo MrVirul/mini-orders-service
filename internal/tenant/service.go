@@ -26,10 +26,14 @@ func NewService(repo Finder, pools PoolProvider) *Service {
 }
 
 func (s *Service) Resolve(ctx context.Context, code string) (*RequestTenant, error) {
-	t, err := s.repo.FindByCode(ctx, code) // ErrNotFound / ErrInactive come straight through
+	t, err := s.repo.FindByCode(ctx, code) // ErrNotFound comes straight through
 	if err != nil {
 		return nil, err
 	}
+	if !t.IsActive {
+		return nil, ErrInactive
+	}
+
 	db, err := s.pools.Get(ctx, t)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrTenantDBUnavailable, err)

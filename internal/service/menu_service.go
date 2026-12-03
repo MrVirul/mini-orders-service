@@ -1,24 +1,44 @@
 package service
 
-import (
-	"context"
+import "context"
 
-	"github.com/MrVirul/mini-orders-service/internal/database"
-)
+// MenuItem is a sellable item on a tenant's menu.
+type MenuItem struct {
+	ID          int64   `json:"id"`
+	Name        string  `json:"name"`
+	Description *string `json:"description"`
+	PriceMinor  int64   `json:"price_minor"`
+	// Available is used by the service to decide what customers may order.
+	// It is not part of the public API response.
+	Available bool `json:"-"`
+}
 
-type MenuItemLister interface {
-	ListAvailable(ctx context.Context) ([]database.MenuItem, error)
+// MenuRepository loads menu data from a tenant database.
+type MenuRepository interface {
+	List(ctx context.Context) ([]MenuItem, error)
 }
 
 type MenuService struct {
-	repo MenuItemLister
+	repo MenuRepository
 }
 
-func NewMenuService(repo MenuItemLister) *MenuService {
+func NewMenuService(repo MenuRepository) *MenuService {
 	return &MenuService{repo: repo}
 }
 
 // List returns the items customers can currently order.
-func (s *MenuService) List(ctx context.Context) ([]database.MenuItem, error) {
-	return s.repo.ListAvailable(ctx)
+func (s *MenuService) List(ctx context.Context) ([]MenuItem, error) {
+	items, err := s.repo.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	available := make([]MenuItem, 0, len(items))
+	for _, item := range items {
+		if item.Available {
+			available = append(available, item)
+		}
+	}
+
+	return available, nil
 }

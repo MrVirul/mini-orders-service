@@ -1,4 +1,4 @@
-package tenant
+package database
 
 import (
 	"context"
@@ -6,14 +6,16 @@ import (
 	"testing"
 
 	"github.com/DATA-DOG/go-sqlmock"
+
+	"github.com/MrVirul/mini-orders-service/internal/tenant"
 )
 
-var columns = []string{
+var tenantColumns = []string{
 	"id", "x_tenant_code", "site_name", "host", "port",
 	"database_name", "username", "password", "currency", "is_active",
 }
 
-func TestFindByCode_Found(t *testing.T) {
+func TestTenantRepository_FindByCode_Found(t *testing.T) {
 	db, mock, err := sqlmock.New()
 	if err != nil {
 		t.Fatal(err)
@@ -22,12 +24,12 @@ func TestFindByCode_Found(t *testing.T) {
 
 	mock.ExpectQuery("FROM tenants").
 		WithArgs("pizza_palace").
-		WillReturnRows(sqlmock.NewRows(columns).AddRow(
+		WillReturnRows(sqlmock.NewRows(tenantColumns).AddRow(
 			1, "pizza_palace", "Pizza Palace", "127.0.0.1", "3307",
 			"tenant_pizza_palace", "pizza_palace_user", "pw", "GBP", true,
 		))
 
-	got, err := FindByCode(context.Background(), db, "pizza_palace")
+	got, err := NewTenantRepository(db).FindByCode(context.Background(), "pizza_palace")
 	if err != nil {
 		t.Fatalf("FindByCode: %v", err)
 	}
@@ -40,7 +42,7 @@ func TestFindByCode_Found(t *testing.T) {
 	}
 }
 
-func TestFindByCode_NotFound(t *testing.T) {
+func TestTenantRepository_FindByCode_NotFound(t *testing.T) {
 	db, mock, err := sqlmock.New()
 	if err != nil {
 		t.Fatal(err)
@@ -49,10 +51,10 @@ func TestFindByCode_NotFound(t *testing.T) {
 
 	mock.ExpectQuery("FROM tenants").
 		WithArgs("nope").
-		WillReturnRows(sqlmock.NewRows(columns))
+		WillReturnRows(sqlmock.NewRows(tenantColumns))
 
-	got, err := FindByCode(context.Background(), db, "nope")
-	if !errors.Is(err, ErrNotFound) {
+	got, err := NewTenantRepository(db).FindByCode(context.Background(), "nope")
+	if !errors.Is(err, tenant.ErrNotFound) {
 		t.Fatalf("err = %v, want ErrNotFound", err)
 	}
 	if got != nil {
@@ -60,7 +62,9 @@ func TestFindByCode_NotFound(t *testing.T) {
 	}
 }
 
-func TestFindByCode_Inactive(t *testing.T) {
+// The repository returns inactive tenants too: rejecting them is business
+// logic owned by tenant.Service.
+func TestTenantRepository_FindByCode_ReturnsInactive(t *testing.T) {
 	db, mock, err := sqlmock.New()
 	if err != nil {
 		t.Fatal(err)
@@ -69,16 +73,16 @@ func TestFindByCode_Inactive(t *testing.T) {
 
 	mock.ExpectQuery("FROM tenants").
 		WithArgs("sushi_house").
-		WillReturnRows(sqlmock.NewRows(columns).AddRow(
+		WillReturnRows(sqlmock.NewRows(tenantColumns).AddRow(
 			2, "sushi_house", "Sushi House", "127.0.0.1", "3308",
 			"tenant_sushi_house", "sushi_house_user", "pw", "EUR", false,
 		))
 
-	got, err := FindByCode(context.Background(), db, "sushi_house")
-	if !errors.Is(err, ErrInactive) {
-		t.Fatalf("err = %v, want ErrInactive", err)
+	got, err := NewTenantRepository(db).FindByCode(context.Background(), "sushi_house")
+	if err != nil {
+		t.Fatalf("FindByCode: %v", err)
 	}
-	if got != nil {
-		t.Fatalf("tenant = %+v, want nil", got)
+	if got == nil || got.IsActive {
+		t.Fatalf("tenant = %+v, want inactive tenant", got)
 	}
 }

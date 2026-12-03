@@ -4,26 +4,32 @@ import (
 	"database/sql"
 	"log/slog"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
-	"github.com/MrVirul/mini-orders-service/internal/database"
 	"github.com/MrVirul/mini-orders-service/internal/httpx"
 	"github.com/MrVirul/mini-orders-service/internal/middleware"
 	"github.com/MrVirul/mini-orders-service/internal/service"
 )
 
-type MenuHandler struct{}
+// MenuServiceProvider builds a menu service bound to one tenant's database.
+type MenuServiceProvider func(db *sql.DB) *service.MenuService
 
-func NewMenuHandler() *MenuHandler { return &MenuHandler{} }
+type MenuHandler struct {
+	services MenuServiceProvider
+}
 
-func (h *MenuHandler) List(c *fiber.Ctx) error {
+func NewMenuHandler(services MenuServiceProvider) *MenuHandler {
+	return &MenuHandler{services: services}
+}
+
+func (h *MenuHandler) List(c fiber.Ctx) error {
 	t, ok := middleware.TenantFrom(c)
 	if !ok || t.DB == nil {
 		return httpx.Error(c, fiber.StatusInternalServerError,
 			"internal_error", "Tenant missing from request context")
 	}
 
-	items, err := h.service(t.DB).List(c.UserContext())
+	items, err := h.services(t.DB).List(c.Context())
 	if err != nil {
 		slog.Error("list menu items failed", "tenant_code", t.Code, "error", err)
 		return httpx.Error(c, fiber.StatusInternalServerError,
@@ -32,6 +38,4 @@ func (h *MenuHandler) List(c *fiber.Ctx) error {
 	return c.JSON(fiber.Map{"items": items})
 }
 
-func (h *MenuHandler) service(db *sql.DB) *service.MenuService {
-	return service.NewMenuService(database.NewMenuRepository(db))
-}
+// fiber:context-methods migrated
