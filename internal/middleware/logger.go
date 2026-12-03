@@ -4,14 +4,14 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 // RequestLogger logs one line per request. It runs before Tenant so it also
 // records rejected requests; tenant_code is read after the chain finishes and
 // is empty when no tenant was resolved. No headers, bodies or credentials.
 func RequestLogger() fiber.Handler {
-	return func(c *fiber.Ctx) error {
+	return func(c fiber.Ctx) error {
 		start := time.Now()
 		err := c.Next()
 

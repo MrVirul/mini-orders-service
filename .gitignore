@@ -19,6 +19,9 @@ DATABASE_ACCESS.md
 *.prof
 coverage.html
 
+# Go vendored dependencies
+/vendor/
+
 # IDE / editor settings
 .idea/
 .vscode/

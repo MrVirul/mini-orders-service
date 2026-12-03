@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/MrVirul/mini-orders-service/internal/tenant"
 )
@@ -33,7 +33,7 @@ func do(t *testing.T, r Resolver, header *string) (int, map[string]any) {
 	t.Helper()
 	app := fiber.New()
 	app.Use(Tenant(r))
-	app.Get("/tenant", func(c *fiber.Ctx) error {
+	app.Get("/tenant", func(c fiber.Ctx) error {
 		tn, _ := TenantFrom(c)
 		return c.JSON(fiber.Map{"code": tn.Code, "currency": tn.Currency})
 	})
@@ -42,7 +42,7 @@ func do(t *testing.T, r Resolver, header *string) (int, map[string]any) {
 	if header != nil {
 		req.Header.Set("X-Tenant-Code", *header)
 	}
-	resp, err := app.Test(req, -1)
+	resp, err := app.Test(req, fiber.TestConfig{Timeout: 0, FailOnTimeout: false})
 	if err != nil {
 		t.Fatal(err)
 	}
