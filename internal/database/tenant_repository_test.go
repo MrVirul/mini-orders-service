@@ -7,7 +7,7 @@ import (
 
 	"github.com/DATA-DOG/go-sqlmock"
 
-	"github.com/MrVirul/mini-orders-service/internal/tenant"
+	"github.com/MrVirul/mini-orders-service/internal/service"
 )
 
 var tenantColumns = []string{
@@ -54,8 +54,8 @@ func TestTenantRepository_FindByCode_NotFound(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows(tenantColumns))
 
 	got, err := NewTenantRepository(db).FindByCode(context.Background(), "nope")
-	if !errors.Is(err, tenant.ErrNotFound) {
-		t.Fatalf("err = %v, want ErrNotFound", err)
+	if !errors.Is(err, service.ErrTenantNotFound) {
+		t.Fatalf("err = %v, want ErrTenantNotFound", err)
 	}
 	if got != nil {
 		t.Fatalf("tenant = %+v, want nil", got)
@@ -63,7 +63,7 @@ func TestTenantRepository_FindByCode_NotFound(t *testing.T) {
 }
 
 // The repository returns inactive tenants too: rejecting them is business
-// logic owned by tenant.Service.
+// logic owned by service.TenantService.
 func TestTenantRepository_FindByCode_ReturnsInactive(t *testing.T) {
 	db, mock, err := sqlmock.New()
 	if err != nil {

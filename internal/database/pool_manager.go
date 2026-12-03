@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/MrVirul/mini-orders-service/internal/tenant"
+	"github.com/MrVirul/mini-orders-service/internal/service"
 )
 
 type PoolManager struct {
@@ -15,6 +15,8 @@ type PoolManager struct {
 	pools map[string]*sql.DB
 	open  func(dsn string) (*sql.DB, error)
 }
+
+var _ service.TenantPoolProvider = (*PoolManager)(nil)
 
 func NewPoolManager() *PoolManager {
 	return NewPoolManagerWithOpener(func(dsn string) (*sql.DB, error) {
@@ -27,13 +29,13 @@ func NewPoolManagerWithOpener(open func(string) (*sql.DB, error)) *PoolManager {
 	return &PoolManager{pools: make(map[string]*sql.DB), open: open}
 }
 
-func buildDSN(t *tenant.Tenant) string {
+func buildDSN(t *service.Tenant) string {
 	return fmt.Sprintf(
 		"%s:%s@tcp(%s:%s)/%s?parseTime=true&charset=utf8mb4&loc=UTC&timeout=3s",
 		t.Username, t.Password, t.Host, t.Port, t.DatabaseName)
 }
 
-func (p *PoolManager) getOrCreate(t *tenant.Tenant) (*sql.DB, error) {
+func (p *PoolManager) getOrCreate(t *service.Tenant) (*sql.DB, error) {
 	// 1. fast path: many requests can read at the same time
 	p.mu.RLock()
 	db, ok := p.pools[t.Code]
@@ -62,7 +64,7 @@ func (p *PoolManager) getOrCreate(t *tenant.Tenant) (*sql.DB, error) {
 	return db, nil
 }
 
-func (p *PoolManager) Get(ctx context.Context, t *tenant.Tenant) (*sql.DB, error) {
+func (p *PoolManager) Get(ctx context.Context, t *service.Tenant) (*sql.DB, error) {
 	db, err := p.getOrCreate(t)
 	if err != nil {
 		return nil, err

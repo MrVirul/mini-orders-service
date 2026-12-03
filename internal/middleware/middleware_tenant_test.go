@@ -11,27 +11,34 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 
-	"github.com/MrVirul/mini-orders-service/internal/tenant"
+	"github.com/MrVirul/mini-orders-service/internal/httpx"
+	"github.com/MrVirul/mini-orders-service/internal/service"
 )
 
 type fakeResolver struct {
-	tenants map[string]*tenant.RequestTenant
+	tenants map[string]*service.RequestTenant
 	err     error
 }
 
-func (f fakeResolver) Resolve(_ context.Context, code string) (*tenant.RequestTenant, error) {
+func (f fakeResolver) Resolve(_ context.Context, code string) (*service.RequestTenant, error) {
+	code = strings.TrimSpace(code)
+	if code == "" {
+		return nil, service.ErrTenantCodeMissing
+	}
 	if f.err != nil {
 		return nil, f.err
 	}
 	if t, ok := f.tenants[code]; ok {
 		return t, nil
 	}
-	return nil, tenant.ErrNotFound
+	return nil, service.ErrTenantNotFound
 }
 
 func do(t *testing.T, r Resolver, header *string) (int, map[string]any) {
 	t.Helper()
-	app := fiber.New()
+	app := fiber.New(fiber.Config{
+		ErrorHandler: httpx.ErrorHandler,
+	})
 	app.Use(Tenant(r))
 	app.Get("/tenant", func(c fiber.Ctx) error {
 		tn, _ := TenantFrom(c)
@@ -61,7 +68,7 @@ func errCode(body map[string]any) string {
 }
 
 func TestTenantMiddleware(t *testing.T) {
-	good := fakeResolver{tenants: map[string]*tenant.RequestTenant{
+	good := fakeResolver{tenants: map[string]*service.RequestTenant{
 		"pizza_palace": {Code: "pizza_palace", Currency: "GBP"},
 		"sushi_house":  {Code: "sushi_house", Currency: "EUR"},
 	}}
@@ -77,8 +84,8 @@ func TestTenantMiddleware(t *testing.T) {
 		{"missing header", good, nil, 400, "tenant_header_missing", ""},
 		{"blank header", good, str("   "), 400, "tenant_header_missing", ""},
 		{"unknown tenant", good, str("nope"), 401, "tenant_unknown", ""},
-		{"inactive tenant", fakeResolver{err: tenant.ErrInactive}, str("x"), 401, "tenant_unknown", ""},
-		{"tenant db down", fakeResolver{err: tenant.ErrTenantDBUnavailable}, str("pizza_palace"), 503, "service_unavailable", ""},
+		{"inactive tenant", fakeResolver{err: service.ErrTenantInactive}, str("x"), 401, "tenant_unknown", ""},
+		{"tenant db down", fakeResolver{err: service.ErrTenantDBUnavailable}, str("pizza_palace"), 503, "service_unavailable", ""},
 		{"pizza", good, str("pizza_palace"), 200, "", "GBP"},
 		{"sushi", good, str("sushi_house"), 200, "", "EUR"},
 		{"header is trimmed", good, str(" sushi_house "), 200, "", "EUR"},

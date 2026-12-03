@@ -9,7 +9,7 @@ import (
 
 	"github.com/DATA-DOG/go-sqlmock"
 
-	"github.com/MrVirul/mini-orders-service/internal/tenant"
+	"github.com/MrVirul/mini-orders-service/internal/service"
 )
 
 func TestGet_ConcurrentRequestsCreateExactlyOnePool(t *testing.T) {
@@ -22,7 +22,7 @@ func TestGet_ConcurrentRequestsCreateExactlyOnePool(t *testing.T) {
 	})
 	defer pm.Close()
 
-	tn := &tenant.Tenant{Code: "pizza_palace", Host: "h", Port: "3306", DatabaseName: "d", Username: "u"}
+	tn := &service.Tenant{Code: "pizza_palace", Host: "h", Port: "3306", DatabaseName: "d", Username: "u"}
 
 	const n = 100
 	var (
@@ -68,8 +68,8 @@ func TestGet_SeparatePoolPerTenant(t *testing.T) {
 	})
 	defer pm.Close()
 
-	a, _ := pm.Get(ctx, &tenant.Tenant{Code: "a"})
-	b, _ := pm.Get(ctx, &tenant.Tenant{Code: "b"})
+	a, _ := pm.Get(ctx, &service.Tenant{Code: "a"})
+	b, _ := pm.Get(ctx, &service.Tenant{Code: "b"})
 	if a == b || opened.Load() != 2 {
 		t.Fatalf("want 2 distinct pools, opened=%d", opened.Load())
 	}
