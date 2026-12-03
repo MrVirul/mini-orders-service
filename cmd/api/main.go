@@ -14,19 +14,16 @@ import (
 	"github.com/MrVirul/mini-orders-service/internal/config"
 	"github.com/MrVirul/mini-orders-service/internal/database"
 	"github.com/MrVirul/mini-orders-service/internal/service"
-	"github.com/MrVirul/mini-orders-service/internal/tenant"
 )
 
 const (
 	port            = "3000"
 	shutdownTimeout = 10 * time.Second
-
-	healthPingTimeout = 2 * time.Second
 )
 
 func main() {
 	if err := run(); err != nil {
-		log.Fatalf("application error: %v", err)
+		log.Fatalf("fatal: %v", err)
 	}
 }
 
@@ -47,15 +44,13 @@ func run() error {
 	pools := database.NewPoolManager()
 	defer pools.Close()
 
-	menuServices := func(db *sql.DB) *service.MenuService {
-		return service.NewMenuService(database.NewMenuRepository(db))
-	}
+	healthSvc := service.NewHealthService(db)
+	tenantSvc := service.NewTenantService(database.NewTenantRepository(db), pools)
+	menuSvc := service.NewMenuService(func(db *sql.DB) service.MenuRepository {
+		return database.NewMenuRepository(db)
+	})
 
-	srv := app.New(
-		db,
-		tenant.NewService(database.NewTenantRepository(db), pools),
-		menuServices,
-	)
+	srv := app.New(healthSvc, tenantSvc, menuSvc)
 
 	ctx, stop := signal.NotifyContext(
 		context.Background(),
@@ -73,9 +68,8 @@ func run() error {
 	select {
 	case err := <-errCh:
 		if err != nil {
-			return fmt.Errorf("http server: %w", err)
+			return fmt.Errorf("server error: %w", err)
 		}
-
 		return nil
 
 	case <-ctx.Done():
@@ -91,7 +85,7 @@ func run() error {
 			return fmt.Errorf("graceful shutdown failed: %w", err)
 		}
 
-		log.Println("server shutdown complete")
+		log.Println("server stopped cleanly")
 		return nil
 	}
 }
