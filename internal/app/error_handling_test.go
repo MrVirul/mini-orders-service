@@ -51,7 +51,7 @@ func TestApp_CentralizedErrorHandling(t *testing.T) {
 	menuSvc := service.NewMenuService(func(db *sql.DB) service.MenuRepository {
 		return database.NewMenuRepository(db)
 	})
-	srv := New(service.NewHealthService(fakePinger{}), tenantSvc, menuSvc)
+	srv := New(service.NewHealthService(fakePinger{}), tenantSvc, menuSvc, nil)
 
 	tests := []struct {
 		name        string

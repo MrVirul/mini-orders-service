@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/DATA-DOG/go-sqlmock"
@@ -21,6 +22,9 @@ type fakeTenantService struct {
 }
 
 func (f fakeTenantService) Resolve(_ context.Context, code string) (*service.RequestTenant, error) {
+	if strings.TrimSpace(code) == "" {
+		return nil, service.ErrTenantCodeMissing
+	}
 	t, ok := f.tenants[code]
 	if !ok {
 		return nil, service.ErrTenantNotFound
@@ -64,7 +68,7 @@ func TestMenuItems_TwoTenants(t *testing.T) {
 	menuSvc := service.NewMenuService(func(db *sql.DB) service.MenuRepository {
 		return database.NewMenuRepository(db)
 	})
-	srv := New(service.NewHealthService(fakePinger{}), tenantSvc, menuSvc)
+	srv := New(service.NewHealthService(fakePinger{}), tenantSvc, menuSvc, nil)
 
 	cases := []struct {
 		tenantCode string

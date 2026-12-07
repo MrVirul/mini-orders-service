@@ -1,0 +1,34 @@
+info:
+  name: create order
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: http://127.0.0.1:3000/orders
+  headers:
+    - name: X-Tenant-Code
+      value: pizza_palace
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "customer_name": "Asha Perera",
+        "customer_phone": "+447700900123",
+        "order_type": "TAKEAWAY",
+        "notes": "No onions please",
+        "items": [
+          { "menu_item_id": 1, "quantity": 2 },
+          { "menu_item_id": 3, "quantity": 1 }
+        ]
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
