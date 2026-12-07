@@ -16,6 +16,12 @@ type fakeOrderRepository struct {
 	createErr   error
 	requestedID []int64
 	draft       *NewOrder
+
+	order      *Order
+	getErr     error
+	orders     []Order
+	listErr    error
+	listFilter ListOrdersOptions
 }
 
 func (f *fakeOrderRepository) FindMenuItems(_ context.Context, ids []int64) ([]MenuItem, error) {
@@ -26,6 +32,15 @@ func (f *fakeOrderRepository) FindMenuItems(_ context.Context, ids []int64) ([]M
 func (f *fakeOrderRepository) Create(_ context.Context, order NewOrder) (*CreatedOrder, error) {
 	f.draft = &order
 	return f.created, f.createErr
+}
+
+func (f *fakeOrderRepository) FindByID(_ context.Context, _ int64) (*Order, error) {
+	return f.order, f.getErr
+}
+
+func (f *fakeOrderRepository) List(_ context.Context, opts ListOrdersOptions) ([]Order, error) {
+	f.listFilter = opts
+	return f.orders, f.listErr
 }
 
 func newFakeOrderService(repo OrderRepository) *OrderService {

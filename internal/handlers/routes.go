@@ -18,7 +18,7 @@ type HTTPServer struct {
 	healthHandler fiber.Handler
 	tenantHandler fiber.Handler
 	menuHandler   fiber.Handler
-	orderHandler  fiber.Handler
+	orderHandler  *OrderHandler
 	resolver      middleware.Resolver
 }
 
@@ -27,14 +27,14 @@ func NewHTTPServer(
 	healthService HealthChecker,
 	tenantService TenantService,
 	menuService MenuLister,
-	orderService OrderCreator,
+	orderService OrderService,
 ) HTTPServer {
 	return HTTPServer{
 		router:        router,
 		healthHandler: NewHealthHandler(healthService).Check,
 		tenantHandler: NewTenantHandler(tenantService).Get,
 		menuHandler:   NewMenuHandler(menuService).List,
-		orderHandler:  NewOrderHandler(orderService).Create,
+		orderHandler:  NewOrderHandler(orderService),
 		resolver:      tenantService,
 	}
 }
@@ -48,5 +48,7 @@ func (s HTTPServer) RegisterRoutes() {
 
 	s.router.Get("/tenant", s.tenantHandler)
 	s.router.Get("/menu-items", s.menuHandler)
-	s.router.Post("/orders", s.orderHandler)
+	s.router.Post("/orders", s.orderHandler.Create)
+	s.router.Get("/orders/:id", s.orderHandler.Get)
+	s.router.Get("/orders", s.orderHandler.List)
 }

@@ -16,7 +16,12 @@ const (
 	OrderTypeTakeaway = "TAKEAWAY"
 	OrderTypeDelivery = "DELIVERY"
 
-	OrderStatusPending = "PENDING"
+	OrderStatusPending   = "PENDING"
+	OrderStatusConfirmed = "CONFIRMED"
+	OrderStatusPreparing = "PREPARING"
+	OrderStatusReady     = "READY"
+	OrderStatusCompleted = "COMPLETED"
+	OrderStatusCancelled = "CANCELLED"
 )
 
 // Input limits. They keep one request from creating an unreasonable order and
@@ -139,6 +144,8 @@ type OrderItem struct {
 type OrderRepository interface {
 	FindMenuItems(ctx context.Context, ids []int64) ([]MenuItem, error)
 	Create(ctx context.Context, order NewOrder) (*CreatedOrder, error)
+	FindByID(ctx context.Context, id int64) (*Order, error)
+	List(ctx context.Context, opts ListOrdersOptions) ([]Order, error)
 }
 
 // OrderRepositoryFactory builds an OrderRepository bound to a tenant's database.
