@@ -12,7 +12,7 @@ func New(
 	healthService handler.HealthChecker,
 	tenantService handler.TenantService,
 	menuService handler.MenuLister,
-	orderService handler.OrderCreator,
+	orderService handler.OrderService,
 ) *fiber.App {
 	app := fiber.New(fiber.Config{
 		ErrorHandler: httpx.ErrorHandler,

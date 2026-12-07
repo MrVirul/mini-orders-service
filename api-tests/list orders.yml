@@ -1,0 +1,19 @@
+info:
+  name: list orders
+  type: http
+  seq: 5
+
+http:
+  method: GET
+  url: http://127.0.0.1:3000/orders?status=CONFIRMED&limit=20&offset=0
+  headers:
+    - name: X-Tenant-Code
+      value: pizza_palace
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
