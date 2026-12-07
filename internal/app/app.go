@@ -12,13 +12,14 @@ func New(
 	healthService handler.HealthChecker,
 	tenantService handler.TenantService,
 	menuService handler.MenuLister,
+	orderService handler.OrderCreator,
 ) *fiber.App {
 	app := fiber.New(fiber.Config{
 		ErrorHandler: httpx.ErrorHandler,
 	})
 	app.Use(middleware.RequestLogger())
 
-	handler.NewHTTPServer(app, healthService, tenantService, menuService).RegisterRoutes()
+	handler.NewHTTPServer(app, healthService, tenantService, menuService, orderService).RegisterRoutes()
 
 	return app
 }

@@ -42,9 +42,12 @@ func Bootstrap() (*Application, error) {
 	menuSvc := service.NewMenuService(func(db *sql.DB) service.MenuRepository {
 		return database.NewMenuRepository(db)
 	})
+	orderSvc := service.NewOrderService(func(db *sql.DB) service.OrderRepository {
+		return database.NewOrderRepository(db)
+	})
 
 	return &Application{
-		Server: New(healthSvc, tenantSvc, menuSvc),
+		Server: New(healthSvc, tenantSvc, menuSvc, orderSvc),
 		db:     db,
 		pools:  pools,
 	}, nil
