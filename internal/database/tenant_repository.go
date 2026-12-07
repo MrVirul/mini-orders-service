@@ -6,7 +6,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/MrVirul/mini-orders-service/internal/tenant"
+	"github.com/MrVirul/mini-orders-service/internal/service"
 )
 
 const findByCodeQuery = `
@@ -15,22 +15,22 @@ SELECT id, x_tenant_code, site_name, host, port, database_name,
 FROM tenants
 WHERE x_tenant_code = ?`
 
-// TenantRepository implements tenant.Finder against the master database.
+// TenantRepository implements service.TenantRepository against the master database.
 type TenantRepository struct {
 	db *sql.DB
 }
 
-var _ tenant.Finder = (*TenantRepository)(nil)
+var _ service.TenantRepository = (*TenantRepository)(nil)
 
 func NewTenantRepository(db *sql.DB) *TenantRepository {
 	return &TenantRepository{db: db}
 }
 
 // FindByCode looks up a tenant by its X-Tenant-Code value. It returns
-// tenant.ErrNotFound when no row matches; deciding whether the tenant may use
-// the service is business logic and lives in tenant.Service.
-func (r *TenantRepository) FindByCode(ctx context.Context, code string) (*tenant.Tenant, error) {
-	var t tenant.Tenant
+// service.ErrTenantNotFound when no row matches; deciding whether the tenant may use
+// the service is business logic and lives in service.TenantService.
+func (r *TenantRepository) FindByCode(ctx context.Context, code string) (*service.Tenant, error) {
+	var t service.Tenant
 
 	err := r.db.QueryRowContext(ctx, findByCodeQuery, code).Scan(
 		&t.ID,
@@ -46,7 +46,7 @@ func (r *TenantRepository) FindByCode(ctx context.Context, code string) (*tenant
 	)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
-		return nil, tenant.ErrNotFound
+		return nil, service.ErrTenantNotFound
 	case err != nil:
 		return nil, fmt.Errorf("find tenant by code: %w", err)
 	}

@@ -1,6 +1,9 @@
 package service
 
-import "context"
+import (
+	"context"
+	"database/sql"
+)
 
 // MenuItem is a sellable item on a tenant's menu.
 type MenuItem struct {
@@ -18,17 +21,24 @@ type MenuRepository interface {
 	List(ctx context.Context) ([]MenuItem, error)
 }
 
+// MenuRepositoryFactory builds a MenuRepository bound to a tenant's database.
+type MenuRepositoryFactory func(db *sql.DB) MenuRepository
+
 type MenuService struct {
-	repo MenuRepository
+	repos MenuRepositoryFactory
 }
 
-func NewMenuService(repo MenuRepository) *MenuService {
-	return &MenuService{repo: repo}
+func NewMenuService(repos MenuRepositoryFactory) *MenuService {
+	return &MenuService{repos: repos}
 }
 
-// List returns the items customers can currently order.
-func (s *MenuService) List(ctx context.Context) ([]MenuItem, error) {
-	items, err := s.repo.List(ctx)
+// List validates the tenant context and returns the items customers can currently order.
+func (s *MenuService) List(ctx context.Context, t *RequestTenant) ([]MenuItem, error) {
+	if t == nil || t.DB == nil {
+		return nil, ErrTenantMissing
+	}
+
+	items, err := s.repos(t.DB).List(ctx)
 	if err != nil {
 		return nil, err
 	}

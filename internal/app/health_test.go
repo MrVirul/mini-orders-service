@@ -9,16 +9,18 @@ import (
 	"testing"
 
 	"github.com/gofiber/fiber/v3"
+
+	"github.com/MrVirul/mini-orders-service/internal/service"
 )
 
 type fakePinger struct{ err error }
 
 func (f fakePinger) PingContext(context.Context) error { return f.err }
 
-func getHealth(t *testing.T, p Pinger) (int, map[string]string) {
+func getHealth(t *testing.T, p service.Pinger) (int, map[string]string) {
 	t.Helper()
 
-	app := New(p, nil, nil)
+	app := New(service.NewHealthService(p), nil, nil)
 
 	req := httptest.NewRequest(http.MethodGet, "/health", nil)
 	resp, err := app.Test(req, fiber.TestConfig{Timeout: 0, FailOnTimeout: false})

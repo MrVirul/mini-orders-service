@@ -13,17 +13,17 @@ import (
 
 	"github.com/MrVirul/mini-orders-service/internal/database"
 	"github.com/MrVirul/mini-orders-service/internal/service"
-	"github.com/MrVirul/mini-orders-service/internal/tenant"
 )
 
-type fakeResolver struct {
-	tenants map[string]*tenant.RequestTenant
+type fakeTenantService struct {
+	*service.TenantService
+	tenants map[string]*service.RequestTenant
 }
 
-func (f fakeResolver) Resolve(_ context.Context, code string) (*tenant.RequestTenant, error) {
+func (f fakeTenantService) Resolve(_ context.Context, code string) (*service.RequestTenant, error) {
 	t, ok := f.tenants[code]
 	if !ok {
-		return nil, tenant.ErrNotFound
+		return nil, service.ErrTenantNotFound
 	}
 	return t, nil
 }
@@ -54,14 +54,17 @@ func TestMenuItems_TwoTenants(t *testing.T) {
 			AddRow(3, "Miso Soup", nil, 350, false),
 	)
 
-	resolver := fakeResolver{tenants: map[string]*tenant.RequestTenant{
-		"pizza_palace": {Code: "pizza_palace", SiteName: "Pizza Palace", Currency: "GBP", DB: pizzaDB},
-		"sushi_house":  {Code: "sushi_house", SiteName: "Sushi House", Currency: "EUR", DB: sushiDB},
-	}}
-	menuServices := func(db *sql.DB) *service.MenuService {
-		return service.NewMenuService(database.NewMenuRepository(db))
+	tenantSvc := fakeTenantService{
+		TenantService: service.NewTenantService(nil, nil),
+		tenants: map[string]*service.RequestTenant{
+			"pizza_palace": {Code: "pizza_palace", SiteName: "Pizza Palace", Currency: "GBP", DB: pizzaDB},
+			"sushi_house":  {Code: "sushi_house", SiteName: "Sushi House", Currency: "EUR", DB: sushiDB},
+		},
 	}
-	srv := New(fakePinger{}, resolver, menuServices)
+	menuSvc := service.NewMenuService(func(db *sql.DB) service.MenuRepository {
+		return database.NewMenuRepository(db)
+	})
+	srv := New(service.NewHealthService(fakePinger{}), tenantSvc, menuSvc)
 
 	cases := []struct {
 		tenantCode string
